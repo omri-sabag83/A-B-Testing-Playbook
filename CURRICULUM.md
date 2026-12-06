@@ -190,6 +190,27 @@ intuition.
 - *Trustworthy Online Controlled Experiments* — Kohavi, Tang, Xu, Ch. 3
   ("Statistical Fundamentals for A/B testing") (~30 min).
 
+**Added 2026-11-26:** variance reduction via CUPED, and a closer look at capping heavy-tailed metrics.
+
+**Concepts (addition)**
+- Variance reduction via CUPED (Controlled-experiment Using Pre-Experiment Data):
+  using a pre-experiment covariate to shrink an estimate's noise without biasing it
+
+**Worked example (addition)**
+Capping the top few values of a heavy-tailed metric isn't automatically safe: it
+tightens the estimate when the real effect lives in the typical range, but it can
+quietly erase a real effect that lives mostly above the cap (e.g. a premium bundle
+aimed at big spenders) — always check the uncapped number alongside the capped one
+before deciding. CUPED offers a different, bias-free lever: a pre-experiment
+covariate (e.g. each user's own pre-test revenue) predicts part of the noise in the
+outcome: subtracting that predictable part shrinks the confidence interval for the
+same sample size, derived and demonstrated in Module 3's notebook.
+
+**Resources (addition)**
+- Deng, Xu, Kohavi & Walker, *Improving the Sensitivity of Online Controlled
+  Experiments by Utilizing Pre-Experiment Data* (WSDM 2013, verified, free PDF at
+  https://exp-platform.com/cuped/, ~20 min).
+
 **Exercise type:** computational — implement power/sample-size calculators
 from scratch in Python, then simulate experiments (known true effect) to
 verify your test correctly detects it at the expected rate.
@@ -240,6 +261,22 @@ doesn't get shipped by accident.
   directly — may prompt for a free Medium sign-in. Covers stopping tests
   too early, marketplace-level bias, and A/A tests — directly relevant to
   this module's SRM section.
+
+**Added 2026-11-26:** a design-critique scenario on mid-design scope creep.
+
+**Design-critique scenario: mid-design scope creep.** A test is planned and
+sized as a 2-arm comparison (control vs. one variant). Mid-flight, product
+asks to add two more variants "since we're already running this." The same
+total traffic now splits four ways instead of two, and the test's original
+sample-size plan no longer answers the question being asked of it — power
+on the originally-planned comparison drops sharply from its 4-arm split
+alone, and drops further once the multiple-comparisons correction a 4-arm
+test now needs (Module 5's Bonferroni correction) is applied. Three
+questions to ask before adding any variant, before the traffic split
+changes: which comparisons will actually drive the ship decision, what
+uplift is still worth detecting, and does the new split still have enough
+users to detect it — Module 3's sample-size tool has to be rerun for the
+new number of arms, not assumed to still apply.
 
 **Exercise type:** design critique exercises — given a proposed test, find
 the design flaws (wrong randomization unit, missing guardrails, SRM risk)
@@ -337,6 +374,23 @@ follow-up test scoped to that segment.
 - *Trustworthy Online Controlled Experiments* — Kohavi, Tang, Xu, Ch. 4 and
   Ch. 20/21 on segmentation and interpreting results (~30 min combined).
 
+**Added 2026-11-26:** eligibility-based, dilution-aware analysis populations.
+
+**Concepts (addition)**
+- Eligibility-based analysis populations — when a test changes an assignment
+  rule rather than an experience, most randomized users may never actually
+  be exposed to anything different; including them dilutes a real effect
+  toward noise, and can even flip its apparent sign (a different mechanism
+  from interference/SUTVA, where affected and unaffected users mix through
+  a shared resource instead)
+
+**Worked example (addition)**
+A rule change reassigns only 8% of users into a richer segment; a
+full-population revenue comparison comes back negative and non-significant
+(noise), while restricting to the 8% the rule actually touches recovers a
+real, significant +$3.63/user effect, which scales to an honest +$0.29 ARPU
+at full rollout. See Module 6, Part 5.
+
 **Exercise type:** given a results table with some real pattern and some
 traps baked in, diagnose what's actually going on.
 
@@ -376,6 +430,27 @@ have led to killing a feature that was actually working.
   (Amazon, Booking.com, LinkedIn, Microsoft). Author list corrected here —
   an earlier draft of this curriculum had it wrong (mixed up with a
   different, related 2013 paper).
+
+**Added 2026-11-26:** the ARPDAU denominator-survivorship trap.
+
+**Concepts (addition)**
+- ARPDAU (Average Revenue Per Daily Active User) can rise with zero real
+  per-user effect, if low-spending/non-paying users differentially churn
+  out of one arm's active-user denominator — the same mechanism Module 2
+  flags for DAU/MAU, applied to a revenue metric instead of an engagement
+  ratio.
+
+**Worked example (addition)**
+Two arms, identical true per-user revenue distribution (so the real effect
+is $0 by construction) — but treatment's non-paying users are less likely
+to show up as active. ARPDAU (revenue over active users only) shows a
+confidently significant "win"; ARPU over the full originally-assigned
+cohort (zero-filled for inactive users) correctly shows nothing. A 25-seed
+repeat confirms the ARPDAU "win" appears in every seed while the ARPU gap
+only crosses significance at the ~5% rate expected by chance. The fix: base
+the ship decision on ARPU over the full assigned population, not ARPDAU —
+while still watching the daily active-user trend live for operational
+issues.
 
 **Exercise type:** case-study critique — given a described (real or
 realistic) experimentation failure, diagnose which pitfall it is and how it
